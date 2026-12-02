@@ -251,7 +251,7 @@ The frontmatter defines mobile sizes. At (700px) and above, location/current tem
 
 ## Layout
 
-The centered shell is at most (560px) wide, with (10px) side padding and minimum height of (100dvh), giving a maximum forecast width of (540px). Top padding uses `env(safe-area-inset-top)` and bottom padding uses `max(30px, env(safe-area-inset-bottom))`. At (700px), top padding becomes (25px), toolbar height grows from (75px) to (82px), and the app stays narrow. At (360px) and below, side padding becomes (7px) and toolbar gap shrinks to (10px).
+The main screen's centered shell is at most (560px) wide, with (10px) side padding and minimum height of (100dvh), giving a maximum tile width of (540px). An open city spans the viewport width with no outer horizontal padding or maximum width; the city card's content respects horizontal safe areas. Top padding uses `env(safe-area-inset-top)` and bottom padding uses `max(30px, env(safe-area-inset-bottom))`. At (700px), top padding becomes (25px) and toolbar height grows from (75px) to (82px). At (360px) and below, main-screen side padding becomes (7px) and toolbar gap shrinks to (10px).
 
 The toolbar places settings, the range control, and locations in a single row. The rounded forecast sheet groups handle, location/current temperature, chart, centered selection summary, details, precipitation, and monthly navigation.
 

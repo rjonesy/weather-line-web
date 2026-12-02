@@ -82,6 +82,7 @@
 .summary-notice{display:grid}.summary-notice>p{grid-area:1/1}.summary-notice-sizing{visibility:hidden;pointer-events:none}
 
 /* Horizontal city paging stays outside the vertical pull-to-close transform. */
-.app-shell.is-expanded{overflow-x:clip}
+.app-shell.is-expanded{width:100%;max-width:none;padding-left:0;padding-right:0;overflow-x:clip}
+.app-shell.is-expanded .city-screen{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 .city-page.is-city-swiping{will-change:transform}
 .city-screen>.location-heading,.city-screen>.selection-summary,.city-screen>.weather-details,.city-screen>.forecast-message,.city-screen>.weather-alerts{touch-action:pan-y pinch-zoom}
