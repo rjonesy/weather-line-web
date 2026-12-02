@@ -4,7 +4,7 @@ import {useEffect,useRef,type RefObject} from 'react';
 import {beginCitySwipe,moveCitySwipe,isEarlyHorizontalSwipe,citySwipeDirection,citySwipeTranslation,type CitySwipe,type SwipeDirection} from '../lib/city-swipe.ts';
 import {suppressReleaseClick,type GestureOwner} from './use-pull-to-close';
 
-type Options={enabled:boolean;rootRef:RefObject<HTMLElement|null>;gestureOwnerRef:RefObject<GestureOwner>;canPrevious:boolean;canNext:boolean;entryDirection?:SwipeDirection|0;onSwipe:(direction:SwipeDirection)=>boolean};
+type Options={enabled:boolean;rootRef:RefObject<HTMLElement|null>;gestureOwnerRef:RefObject<GestureOwner>;canPrevious:boolean;canNext:boolean;previousRef?:RefObject<HTMLElement|null>;nextRef?:RefObject<HTMLElement|null>;gestureKey?:string;onSwipe:(direction:SwipeDirection)=>boolean};
 
 function eligibleTarget(target:EventTarget|null,root:HTMLElement){
  const element=target instanceof Element?target:target instanceof Node?target.parentElement:null;
@@ -21,15 +21,27 @@ function eligibleTarget(target:EventTarget|null,root:HTMLElement){
 /** Horizontal motion has its own wrapper; pull-to-close retains the inner Y transform. */
 export function useCitySwipe(options:Options){
  const latest=useRef(options);latest.current=options;
- const entry=useRef(options.entryDirection||0);
- const {enabled,rootRef,gestureOwnerRef}=options;
+ const {enabled,rootRef,gestureOwnerRef,gestureKey}=options;
  useEffect(()=>{
   const root=rootRef.current;if(!root)return;
   let gesture:CitySwipe|null=null,identifier:number|null=null,origin=0,position=0,claimed=false,frame=0,disposed=false;
   const reduced=()=>typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const width=()=>Math.max(1,root.getBoundingClientRect().width);
-  const setPosition=(value:number)=>{position=value;root.style.transform=Math.abs(value)>.01?`translate3d(${value}px,0,0)`:'';};
-  const mark=(value:boolean)=>root.classList.toggle('is-city-swiping',value);
+  const setPosition=(value:number)=>{
+   position=value;root.style.transform=Math.abs(value)>.01?`translate3d(${value}px,0,0)`:'';
+   const progress=Math.min(1,Math.abs(value)/width()),current=latest.current;
+   // Both previews already contain real forecasts. Only composited transforms
+   // change while tracking the finger; the incoming card is at zero on commit.
+   for(const direction of [-1,1] as const){
+    const layer=(direction===-1?current.previousRef:current.nextRef)?.current;
+    if(!layer)continue;
+    const available=direction===-1?current.canPrevious:current.canNext;
+    const visible=available&&Math.abs(value)>.01&&Math.sign(value)===-direction;
+    layer.style.visibility=visible?'visible':'hidden';
+    layer.style.transform=`translate3d(${direction*40*(1-(visible?progress:0))}px,0,0)`;
+   }
+  };
+  const mark=(value:boolean)=>{root.classList.toggle('is-city-swiping',value);root.parentElement?.classList.toggle('is-city-swiping',value);};
   const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;};
   const animate=(target:number,velocity=0,done?:()=>void)=>{
    stop();mark(true);
@@ -48,9 +60,8 @@ export function useCitySwipe(options:Options){
   };
   const clearGesture=()=>{gesture=null;identifier=null;claimed=false;gestureOwnerRef.current=null;};
   const reset=()=>{clearGesture();stop();setPosition(0);mark(false);};
-  if(!enabled){entry.current=0;reset();return;}
-  const incoming=entry.current;entry.current=0;
-  if(incoming&&!reduced()){setPosition(incoming*width());animate(0);}else setPosition(0);
+  if(!enabled){reset();return;}
+  setPosition(0);
   const find=(touches:TouchList)=>Array.from(touches).find(touch=>touch.identifier===identifier);
   const start=(event:TouchEvent)=>{
    if(event.touches.length!==1){reset();return;}
@@ -98,5 +109,5 @@ export function useCitySwipe(options:Options){
   document.addEventListener('touchcancel',reset,{passive:true,capture:true});
   window.addEventListener('resize',reset);
   return()=>{disposed=true;reset();document.removeEventListener('touchstart',start,true);document.removeEventListener('touchmove',move,true);document.removeEventListener('touchend',end,true);document.removeEventListener('touchcancel',reset,true);window.removeEventListener('resize',reset);};
- },[enabled,rootRef,gestureOwnerRef]);
+ },[enabled,rootRef,gestureOwnerRef,gestureKey]);
 }

@@ -1,0 +1,11 @@
+.city-stage{position:relative;isolation:isolate}
+.city-stage>.city-page{position:relative;z-index:2}
+/* A neighboring city starts 40 logical pixels behind the outgoing card. Its
+   viewport stays at the top even when the outgoing city has been scrolled. */
+.city-preview{position:fixed;z-index:1;inset:0;overflow:hidden;visibility:hidden;pointer-events:none;padding-top:max(10px,env(safe-area-inset-top));background:var(--background)}
+.city-preview>.city-screen{min-height:100%;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.city-preview.is-previous{transform:translate3d(-40px,0,0)}
+.city-preview.is-next{transform:translate3d(40px,0,0)}
+.city-stage.is-city-swiping>.city-preview{will-change:transform}
+.city-stage.is-city-swiping+.app-footer{visibility:hidden}
+@media(min-width:700px){.city-preview{padding-top:25px}}

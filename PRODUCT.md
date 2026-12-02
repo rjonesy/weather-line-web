@@ -61,3 +61,10 @@ The reference forecast feature is removed entirely: no synthetic startup forecas
 
 
 Full-screen city forecasts span the screen edge to edge, with horizontal safe-area padding inside the card. Saved-location tiles retain the main screen's margins. City forecasts support left/right swipes through the current saved-location order. Left advances; right goes back; endpoints do not wrap. Header and weather-detail areas accept city swipes while forecast/monthly/rain charts retain their own interactions. Preserve Hourly/Daily, reset the selected forecast point and city scroll on navigation, retain saved-list position for dismissal, and keep pull-down-to-close. Dialogs, controls, multi-touch and browser-history edge swipes do not page cities.
+
+
+During a city swipe, the real adjacent forecast is visible underneath from the first horizontal movement, starting 40px behind the current card. The destination takes over continuously without a second entrance.
+
+Pull down at the top of the main screen to refresh all saved locations. Temporary address failures retry once and retain a verified street only for exactly the same GPS fix. Done does not show an initial selection rectangle after a pointer/touch open; keyboard focus remains visible.
+
+The themed robot button opens a floating message field. Explicit owner-browser pairing authorizes messages to the Mac companion and its fixed Codex chat. Weather remains public. Queued for Mac and Sent to Codex report delivery, never completed execution; the Mac must be awake and its companion running. The composer stores drafts and retry identities locally and handles uncertain delivery without automatic duplicate requests.

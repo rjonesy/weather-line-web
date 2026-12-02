@@ -45,3 +45,9 @@ The API URL is public configuration. Apple WeatherKit and Apple Maps signing cre
 Prototype follow-up: the user has deferred the corresponding Apple map display for street-address results until later. The current prototype shows street text only.
 
 Monthly Average Precip Days is derived from Apple daily historical precipitation probabilities across all 366 calendar indices. February 29 is weighted by 97/400 for a mean Gregorian year. Daily-statistics failures leave that value unavailable while monthly temperatures and rainfall remain usable. The next-hour precipitation curve uses the original Weather Line probability-adjusted nonlinear scale.
+
+## Send requests to Codex
+
+The floating robot opens a text composer. Pair this browser with the owner’s manually running Mac companion before sending. Requests use the separately hosted inbox, and delivery is labeled Queued for Mac or Sent to Codex; it does not claim completed execution. Disconnect revokes this browser. Drafts and pairing credentials stay in this browser. See [CODEX-COMPANION.md](CODEX-COMPANION.md) for the optional foreground companion and its delivery limits. No Codex credential or server relay code is bundled into the app.
+
+An open city uses the full screen width and reveals real saved-order neighboring forecasts while swiping. Forecast graphs keep their own gestures. Pull down on the main screen to refresh forecasts; pull down on an open city to return to saved locations.

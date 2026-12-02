@@ -10,13 +10,13 @@ import * as swipeClassifier from '../lib/city-swipe.ts';
 const compile=(file:string)=>ts.transpileModule(readFileSync(new URL(file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const pullCode=compile('../components/use-pull-to-close.ts'),swipeCode=compile('../components/use-city-swipe.ts');
 type Listener={callback:(event:any)=>void;options:any};
-type HarnessOptions={enabled?:boolean;kind?:string;scrollTop?:number;dialog?:boolean;reduced?:boolean;canPrevious?:boolean;canNext?:boolean;entryDirection?:-1|0|1;accept?:boolean};
-function harness({enabled=true,kind='body',scrollTop=0,dialog=false,reduced=true,canPrevious=true,canNext=true,entryDirection=0,accept=true}:HarnessOptions={}){
+type HarnessOptions={enabled?:boolean;kind?:string;scrollTop?:number;dialog?:boolean;reduced?:boolean;canPrevious?:boolean;canNext?:boolean;accept?:boolean};
+function harness({enabled=true,kind='body',scrollTop=0,dialog=false,reduced=true,canPrevious=true,canNext=true,accept=true}:HarnessOptions={}){
  const listeners=new Map<string,Listener[]>(),windowListeners=new Map<string,Listener[]>(),cleanups:(()=>void)[]=[],states:any[]=[],frames=new Map<number,(time:number)=>void>();
  let clock=0,frameId=0,closed=0;const navigated:number[]=[];
  class FakeNode{parentElement:FakeElement|null=null;}
  class FakeElement extends FakeNode{
-  tagName='div';scrollTop=0;scrollWidth=390;clientWidth=390;overflowX='visible';style={transform:''};
+  tagName='div';scrollTop=0;scrollWidth=390;clientWidth=390;overflowX='visible';style={transform:'',visibility:''};
   classes=new Set<string>();attrs=new Map<string,string>();
   classList={toggle:(value:string,on:boolean)=>{if(on)this.classes.add(value);else this.classes.delete(value);}};
   matches(selector:string):boolean{return selector.split(',').some(part=>{
@@ -29,7 +29,7 @@ function harness({enabled=true,kind='body',scrollTop=0,dialog=false,reduced=true
   getAttribute(name:string){return this.attrs.get(name)??null;}
   getBoundingClientRect(){return{width:390};}
  }
- const outer=new FakeElement(),inner=new FakeElement(),target=new FakeElement();inner.parentElement=outer;target.parentElement=inner;
+ const stage=new FakeElement(),outer=new FakeElement(),inner=new FakeElement(),target=new FakeElement(),previous=new FakeElement(),next=new FakeElement();outer.parentElement=stage;previous.parentElement=stage;next.parentElement=stage;inner.parentElement=outer;target.parentElement=inner;
  if(['header','button','handle'].includes(kind))target.tagName='button';
  if(kind==='header')target.classes.add('location-title');
  if(kind==='handle')target.classes.add('sheet-handle');
@@ -61,7 +61,7 @@ function harness({enabled=true,kind='body',scrollTop=0,dialog=false,reduced=true
  vm.runInNewContext(swipeCode,{...common,exports:swipeExports,require:(name:string)=>name==='react'?react:name.includes('city-swipe')?swipeClassifier:pullExports});
  const owner={current:null as 'horizontal'|'vertical'|'native'|null};
  pullExports.usePullToClose({enabled,onClose:()=>closed++,rootRef:{current:inner},gestureOwnerRef:owner});
- const options={enabled,rootRef:{current:outer},gestureOwnerRef:owner,canPrevious,canNext,entryDirection,onSwipe:(direction:number)=>{navigated.push(direction);return accept;}};
+ const options={enabled,rootRef:{current:outer},gestureOwnerRef:owner,canPrevious,canNext,previousRef:{current:previous},nextRef:{current:next},onSwipe:(direction:number)=>{navigated.push(direction);return accept;}};
  swipeExports.useCitySwipe(options);
  const dispatch=(name:string,event:any)=>{for(const item of [...(listeners.get(name)||[])]){if((listeners.get(name)||[]).includes(item))item.callback(event);if(event.stopped)break;}return event;};
  const send=(name:string,x:number,y:number,{time=clock+20,touches=1,cancelable=true}:{time?:number;touches?:number;cancelable?:boolean}={})=>{
@@ -71,7 +71,7 @@ function harness({enabled=true,kind='body',scrollTop=0,dialog=false,reduced=true
  };
  const click=(x:number,y:number,detail=1)=>dispatch('click',{clientX:x,clientY:y,detail,prevented:false,stopped:false,preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;}});
  const flush=(limit=240)=>{let count=0;while(frames.size&&count++<limit){clock+=16;const pending=[...frames.values()];frames.clear();for(const tick of pending)tick(clock);}assert.equal(frames.size,0,'release spring should settle');};
- return{outer,inner,target,owner,states,listeners,frames,options,navigated,send,click,flush,get closed(){return closed;},step(){clock+=16;const pending=[...frames.values()];frames.clear();for(const tick of pending)tick(clock);},
+ return{stage,outer,inner,target,previous,next,owner,states,listeners,frames,options,navigated,send,click,flush,get closed(){return closed;},step(){clock+=16;const pending=[...frames.values()];frames.clear();for(const tick of pending)tick(clock);},
   resize(){for(const {callback} of windowListeners.get('resize')||[])callback({});},cleanup(){for(const cleanup of cleanups)cleanup();}};
 }
 
@@ -155,9 +155,36 @@ test('catching an exit spring uses the current position and cancels its schedule
  hook.send('touchend',100,200);hook.flush();assert.deepEqual(hook.navigated,[]);assert.equal(hook.outer.style.transform,'');hook.cleanup();
 });
 
-test('entry springs respect direction/reduced motion and unmount removes listeners and stale frames',()=>{
- const incoming=harness({entryDirection:1,reduced:false});assert.equal(incoming.outer.style.transform,'translate3d(390px,0,0)');incoming.step();assert.notEqual(incoming.outer.style.transform,'translate3d(390px,0,0)');incoming.flush();assert.equal(incoming.outer.style.transform,'');incoming.cleanup();
- const reduced=harness({entryDirection:-1});assert.equal(reduced.outer.style.transform,'');assert.equal(reduced.frames.size,0);reduced.cleanup();
+test('the next real card is revealed at 40px depth during the drag and settles continuously',()=>{
+ const hook=harness({reduced:false});
+ assert.equal(hook.next.style.visibility,'hidden');assert.equal(hook.previous.style.visibility,'hidden');
+ hook.send('touchstart',300,100);hook.send('touchmove',105,100);
+ assert.equal(hook.outer.style.transform,'translate3d(-195px,0,0)');
+ assert.equal(hook.next.style.visibility,'visible');assert.equal(hook.next.style.transform,'translate3d(20px,0,0)');
+ assert.equal(hook.previous.style.visibility,'hidden');assert.equal(hook.stage.classes.has('is-city-swiping'),true);
+ hook.send('touchend',105,100);hook.flush();
+ assert.equal(hook.outer.style.transform,'translate3d(-390px,0,0)');assert.equal(hook.next.style.transform,'translate3d(0px,0,0)');
+ assert.deepEqual(hook.navigated,[1]);hook.cleanup();
+ assert.equal(hook.next.style.visibility,'hidden');assert.equal(hook.stage.classes.has('is-city-swiping'),false);
+ const right=harness();right.send('touchstart',90,100);right.send('touchmove',285,100);
+ assert.equal(right.previous.style.visibility,'visible');assert.equal(right.previous.style.transform,'translate3d(-20px,0,0)');assert.equal(right.next.style.visibility,'hidden');right.cleanup();
+});
+
+test('preview reversals, cancellation and boundaries never leave a neighboring layer visible',()=>{
+ const hook=harness();hook.send('touchstart',220,100);hook.send('touchmove',120,100);
+ assert.equal(hook.next.style.visibility,'visible');hook.send('touchmove',280,100);
+ assert.equal(hook.previous.style.visibility,'visible');assert.equal(hook.next.style.visibility,'hidden');
+ hook.send('touchcancel',280,100);assert.equal(hook.previous.style.visibility,'hidden');assert.equal(hook.outer.style.transform,'');assert.deepEqual(hook.navigated,[]);hook.cleanup();
+ const bound=harness({canNext:false});bound.send('touchstart',220,100);bound.send('touchmove',90,100);assert.equal(bound.next.style.visibility,'hidden');bound.cleanup();
+});
+
+test('reduced motion preserves finger tracking but commits without a second incoming animation',()=>{
+ const reduced=harness();assert.equal(reduced.outer.style.transform,'');assert.equal(reduced.frames.size,0);
+ reduced.send('touchstart',300,100);reduced.send('touchmove',105,100);assert.equal(reduced.next.style.transform,'translate3d(20px,0,0)');
+ reduced.send('touchend',105,100);assert.deepEqual(reduced.navigated,[1]);assert.equal(reduced.frames.size,0);assert.equal(reduced.outer.style.transform,'');reduced.cleanup();
+});
+
+test('unmount removes listeners, hides both previews and cancels stale navigation frames',()=>{
  const stale=harness({reduced:false});stale.send('touchstart',220,100);stale.send('touchmove',90,100);stale.send('touchend',90,100);assert.equal(stale.frames.size,1);stale.cleanup();
- assert.equal(stale.frames.size,0);for(const name of ['touchstart','touchmove','touchend','touchcancel'])assert.equal(stale.listeners.get(name)?.length,0);stale.flush();assert.deepEqual(stale.navigated,[]);assert.equal(stale.outer.style.transform,'');
+ assert.equal(stale.frames.size,0);for(const name of ['touchstart','touchmove','touchend','touchcancel'])assert.equal(stale.listeners.get(name)?.length,0);stale.flush();assert.deepEqual(stale.navigated,[]);assert.equal(stale.outer.style.transform,'');assert.equal(stale.next.style.visibility,'hidden');assert.equal(stale.previous.style.visibility,'hidden');
 });
