@@ -3,7 +3,8 @@
 import {useEffect, useRef, useState, type RefObject} from 'react';
 import {beginPull, movePull, isEarlyDownwardPull, pullTranslation, shouldClosePull, PULL_CLOSE_THRESHOLD, type PullGesture} from '../lib/pull-to-close.ts';
 
-type Options = {enabled: boolean; onClose: () => void; rootRef: RefObject<HTMLElement | null>; threshold?: number};
+export type GestureOwner = 'horizontal'|'vertical'|'native'|null;
+type Options = {enabled: boolean; onClose: () => void; rootRef: RefObject<HTMLElement | null>; threshold?: number; gestureOwnerRef?:RefObject<GestureOwner>};
 let clearReleaseClickGuard: (() => void) | undefined;
 
 function atDocumentTop() {
@@ -25,7 +26,7 @@ function eligibleTarget(target: EventTarget | null, root: HTMLElement) {
   return true;
 }
 
-function suppressReleaseClick(x: number, y: number) {
+export function suppressReleaseClick(x: number, y: number) {
   // The detail view can disappear before Safari sends its synthetic click. Keep
   // this one-shot guard alive briefly across the hook's enabled=false cleanup.
   clearReleaseClickGuard?.();
@@ -49,7 +50,7 @@ function suppressReleaseClick(x: number, y: number) {
  * isPulling=false lets the caller's CSS return short/cancelled pulls to zero.
  * The default close threshold is 84 raw touch pixels; translation has resistance.
  */
-export function usePullToClose({enabled, onClose, rootRef, threshold = PULL_CLOSE_THRESHOLD}: Options) {
+export function usePullToClose({enabled, onClose, rootRef, threshold = PULL_CLOSE_THRESHOLD,gestureOwnerRef}: Options) {
   const [pullDistance, setPullDistance] = useState(0), [isPulling, setIsPulling] = useState(false);
   const onCloseRef = useRef(onClose);
   useEffect(() => {onCloseRef.current = onClose;}, [onClose]);
@@ -61,6 +62,7 @@ export function usePullToClose({enabled, onClose, rootRef, threshold = PULL_CLOS
     const reset = () => {gesture = null; identifier = null; setPullDistance(0); setIsPulling(false);};
     const find = (touches: TouchList) => Array.from(touches).find(touch => touch.identifier === identifier);
     const start = (event: TouchEvent) => {
+      if(gestureOwnerRef)gestureOwnerRef.current=null;
       if (event.touches.length !== 1) {reset(); return;}
       const touch = event.touches[0];
       gesture = beginPull({x: touch.clientX, y: touch.clientY}, {atTop: atDocumentTop(), eligible: eligibleTarget(event.target, root)});
@@ -68,6 +70,7 @@ export function usePullToClose({enabled, onClose, rootRef, threshold = PULL_CLOS
     };
     const move = (event: TouchEvent) => {
       if (!gesture) return;
+      if(gestureOwnerRef?.current==='horizontal'||gestureOwnerRef?.current==='native'){reset();return;}
       const touch = find(event.touches);
       if (!touch) {reset(); return;}
       const point = {x: touch.clientX, y: touch.clientY};
@@ -78,6 +81,7 @@ export function usePullToClose({enabled, onClose, rootRef, threshold = PULL_CLOS
           // Do not leave a small downward first move uncancelled: Safari may
           // otherwise take ownership before the 12px visual intent threshold.
           event.preventDefault();
+          if(gestureOwnerRef)gestureOwnerRef.current='vertical';
           gesture = {...gesture, claimed: true};
         }
       }
@@ -106,6 +110,6 @@ export function usePullToClose({enabled, onClose, rootRef, threshold = PULL_CLOS
       document.removeEventListener('touchend', end, true);
       document.removeEventListener('touchcancel', reset, true);
     };
-  }, [enabled, rootRef, threshold]);
+  }, [enabled, rootRef, threshold,gestureOwnerRef]);
   return {pullDistance, isPulling};
 }

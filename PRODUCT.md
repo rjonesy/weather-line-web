@@ -58,3 +58,6 @@ Settings and Locations open as full-height cards that fill the mobile viewport, 
 Settings notes contain only essential option guidance: Feels Like applies to all forecast temperatures; nighttime conditions use 10 PM–5 AM local time and report a short available-night count. Redundant ordering instructions, implementation details and reconstruction prose are omitted. Provider names, Privacy and Terms remain.
 
 The reference forecast feature is removed entirely: no synthetic startup forecast, demo action, fallback forecast, hardcoded monthly values or illustrative labels are present. A fresh view loads Apple WeatherKit, a genuine saved forecast is explicitly marked saved, and unavailable data provides a retry. Older demo-cache data stays rejected.
+
+
+Full-screen city forecasts support left/right swipes through the current saved-location order. Left advances; right goes back; endpoints do not wrap. Header and weather-detail areas accept city swipes while forecast/monthly/rain charts retain their own interactions. Preserve Hourly/Daily, reset the selected forecast point and city scroll on navigation, retain saved-list position for dismissal, and keep pull-down-to-close. Dialogs, controls, multi-touch and browser-history edge swipes do not page cities.
