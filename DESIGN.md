@@ -130,13 +130,13 @@ typography:
     fontWeight: 600
   detail-label:
     fontFamily: "ui-rounded, \"SF Pro Rounded\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif"
-    fontSize: "12px"
+    fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.3
   detail-value:
     fontFamily: "ui-rounded, \"SF Pro Rounded\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif"
-    fontSize: "13px"
-    fontWeight: 600
+    fontSize: "14px"
+    fontWeight: 500
 rounded:
   segment: "7px"
   control: "9px"
@@ -247,11 +247,11 @@ Background surrounds the app; surface fills sheets; text carries primary copy. S
 
 Use the Apple system stack recorded above. Current temperature is the display role; location is the headline; selected condition is the title. Temperatures and values use tabular numerals; detail values also request small caps. Detail labels are uppercase, values never wrap, condition titles balance their wrapping, and long location names may wrap anywhere.
 
-The frontmatter defines mobile sizes. At (700px) and above, location/current temperature/condition/region become (28/48/27/16px), with detail labels/values at (12/15px). At (360px) and below, location/temperature/condition become (22/37/21px), with details at (9/12px). Sheet navigation headings are (22px); section headings are (18px).
+The frontmatter defines mobile sizes. At (700px) and above, location/current temperature/condition/region become (28/48/27/16px), with detail labels/values at (14/16px). At (360px) and below, location/temperature/condition become (22/37/21px), with details at (12/13px). Sheet navigation headings are (22px); section headings are (18px).
 
 ## Layout
 
-The main screen's centered shell is at most (560px) wide, with (10px) side padding and minimum height of (100dvh), giving a maximum tile width of (540px). An open city spans the viewport width with no outer horizontal padding or maximum width; the city card's content respects horizontal safe areas. Top padding uses `env(safe-area-inset-top)` and bottom padding uses `max(30px, env(safe-area-inset-bottom))`. At (700px), top padding becomes (25px) and toolbar height grows from (75px) to (82px). At (360px) and below, main-screen side padding becomes (7px) and toolbar gap shrinks to (10px).
+In portrait the main screen stacks saved cities in a centered column up to 572px wide with 10–16px side gutters, or 7px on screens up to 360px wide. In landscape from 540px wide, the main screen pairs cities in two equal columns within 1140px. The outer margins respect both horizontal safe areas. A single saved city stays centered at up to 540px wide. Within a pair, headings scale to their own card width and grow to keep the charts aligned. An open city spans the viewport with horizontal safe areas inside the card.
 
 The toolbar places settings, the range control, and locations in a single row. The rounded forecast sheet groups handle, location/current temperature, chart, centered selection summary, details, precipitation, and monthly navigation.
 
@@ -324,7 +324,7 @@ Forecasts show update time, Apple Weather attribution, and refresh; cached real 
 
 ## Saved locations and city dismissal
 
-The main screen keeps the established compact Weather Line card, chart, type and palette, repeated once for each saved city with 15px separation (12px at narrow widths). Global Hourly/Daily controls apply to every tile. Each card owns its location's data and timezone; inactive cities never reuse the open city's forecast.
+The main screen keeps the established compact Weather Line card, chart, type and palette, repeated once for each saved city. In landscape the gap between paired tiles is 12–20px. Global Hourly/Daily controls apply to every tile. Each card owns its location's data and timezone; inactive cities never reuse the open city's forecast.
 
 The authored navigation moment is the expanded city following a deliberate downward pull at the document top. Use resisted translation, an 84px raw-touch threshold, and a short return transition for incomplete pulls. Horizontal chart movement, normal scrolling below the top, dialogs and form controls keep their own gestures. The handle and city header permit downward pulling, while the handle button also returns to the list without touch. Restore the originating tile's focus and list scroll position after closing. Respect reduced motion.
 
@@ -347,7 +347,7 @@ The November 16 source comparison restores #FF9700 for Light sunny weather text.
 The v2.8 English 3 screenshot confirms #9B51E0 in wind glyphs, lines and labels; English 2 confirms #FF4F00 in Hot glyphs, lines and labels. April 2021 frozen-weather SVGs use the same purple. Named wind/frozen conditions retain their category ahead of generic storm matching.
 
 
-Typography uses the native SF Rounded system face through `ui-rounded`, with SF Pro Rounded and system sans-serif fallbacks; Apple font files are not bundled. Body text, controls, labels and SVG graph temperatures share `--font-ui`. Weather detail labels (including Actual Temp) are 12px, 11px at widths up to 360px, and 13px on desktop. The graph date/AM–PM row is 11px. These labels are one logical point larger; temperature values and the primary weekday/hour row retain their existing sizes. [Apple native font guidance](https://developer.apple.com/documentation/technologyoverviews/managing-the-fonts-for-your-app).
+Typography uses the native SF Rounded system face through `ui-rounded`, with SF Pro Rounded and system sans-serif fallbacks; Apple font files are not bundled. Body text, controls, labels and SVG graph temperatures share `--font-ui`. Weather details use 13px labels and 14px values. At widths up to 360px these become 12px and 13px. At 700px and above they become 14px and 16px. The graph date and AM–PM row stays at 11px. [Apple native font guidance](https://developer.apple.com/documentation/technologyoverviews/managing-the-fonts-for-your-app).
 
 
 City paging tracks horizontal single-finger movement directly on a separate `.city-page` wrapper, without React state updates per move. A shared axis owner with pull-to-close prevents the two gestures from taking over each other. Chart regions and controls are excluded; 24px viewport edges remain native. Saved-list endpoints resist at 20% displacement. A sufficiently long swipe or short fast flick commits one neighboring city; reversed/short/cancelled swipes spring back. Real adjacent forecast cards are prefetched and rendered underneath the active card, inert and hidden from accessibility. The revealed neighbor tracks from 40px behind to zero as the outgoing card moves across the viewport. Release springs retain velocity; the committed city uses the preview forecast and mounts at zero without a second entry animation. Reduced motion keeps direct manipulation and removes release animation. Saved order is resolved at commit, with no wrap. The existing location picker remains the keyboard and assistive alternative.
