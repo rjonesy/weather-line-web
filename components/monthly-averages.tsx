@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useId,useRef,useState,type KeyboardEvent} from 'react';
+import {precipDayUnits,rainUnits,temperatureUnits} from '@/lib/unit-conversions';
 import {curve} from '@/lib/curve';
 import {apiUrl} from '@/lib/api-client';
 import type {MonthlyClimate,Place} from '@/lib/weather';
@@ -82,7 +83,7 @@ function MonthlyAveragesForPlace({place,prefs,refreshId}:Props){
   <p className="monthly-place">{place.name}</p>
   {loading?<p className="monthly-status" role="status">Loading monthly averages…</p>:!months?<div className="monthly-status"><p role="alert">Couldn’t load monthly averages.</p><button ref={retryButton} className="text-button" onClick={event=>{retryFocus.current=event.detail===0;setLoad({key,status:'loading'});setRetry(value=>value+1);}}>Try again</button></div>:<>
    <p className="monthly-keyboard-help" id={helpId}>Use the left and right arrow keys to select a month. Home selects January and End selects December.</p>
-   <div className="monthly-chart"><svg ref={graph} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={`Monthly average ${hasRain?'temperatures and precipitation':'high and low temperatures'}`} aria-describedby={helpId}>
+   <div className="monthly-chart"><svg ref={graph} data-unit-chart="" viewBox={`0 0 ${width} ${height}`} role="group" aria-label={`Monthly average ${hasRain?'temperatures and precipitation':'high and low temperatures'}`} aria-describedby={helpId}>
     <rect x={(month-1)*step} y="0" width={step} height={height} fill="var(--selection)" aria-hidden="true"/>
     <path d={curve(months.map((m,i)=>({x:x(i),y:y(m.temperatureMax)})))} stroke="var(--sun)" fill="none" strokeWidth="2.2" aria-hidden="true"/>
     <path d={curve(months.map((m,i)=>({x:x(i),y:y(m.temperatureMin)})))} stroke="var(--night)" fill="none" strokeWidth="2.2" aria-hidden="true"/>
@@ -91,16 +92,16 @@ function MonthlyAveragesForPlace({place,prefs,refreshId}:Props){
      const label=`${monthNames[m.month-1]}, average high ${temperature(m.temperatureMax)} degrees ${temperatureUnit}, average low ${temperature(m.temperatureMin)} degrees ${temperatureUnit}${m.precipitationAmount===undefined?'':`, average precipitation ${rainfallSpoken(m.precipitationAmount)}`}${m.precipitationDays===undefined?'':`, average precipitation days ${precipitationDays(m.precipitationDays)}`}`;
      return <g key={m.month}>
       <circle cx={x(i)} cy={y(m.temperatureMax)} r="5.5" fill="var(--sun)" stroke="var(--surface)" aria-hidden="true"/>
-      <text x={x(i)} y={y(m.temperatureMax)-14} textAnchor="middle" fill="var(--sun-ink)" className="graph-temperature" aria-hidden="true">{temperature(m.temperatureMax)}</text>
+      <text data-units={temperatureUnits(m.temperatureMax,prefs.unit)} x={x(i)} y={y(m.temperatureMax)-14} textAnchor="middle" fill="var(--sun-ink)" className="graph-temperature" aria-hidden="true">{temperature(m.temperatureMax)}</text>
       <circle cx={x(i)} cy={y(m.temperatureMin)} r="5.5" fill="var(--night)" stroke="var(--surface)" aria-hidden="true"/>
-      <text x={x(i)} y={y(m.temperatureMin)+26} textAnchor="middle" fill="var(--night-ink)" className="graph-temperature" aria-hidden="true">{temperature(m.temperatureMin)}</text>
-      {m.precipitationAmount!==undefined&&<rect x={x(i)-9} y={286-rainHeight} width="18" height={rainHeight} fill="var(--rain)" rx="2" aria-hidden="true"/>}
+      <text data-units={temperatureUnits(m.temperatureMin,prefs.unit)} x={x(i)} y={y(m.temperatureMin)+26} textAnchor="middle" fill="var(--night-ink)" className="graph-temperature" aria-hidden="true">{temperature(m.temperatureMin)}</text>
+      {m.precipitationAmount!==undefined&&<rect data-units={rainUnits(m.precipitationAmount,prefs.rain)} x={x(i)-9} y={286-rainHeight} width="18" height={rainHeight} fill="var(--rain)" rx="2" aria-hidden="true"/>}
       <text x={x(i)} y={height-11} textAnchor="middle" className="graph-time" aria-hidden="true">{monthNames[m.month-1][0]}</text>
       <rect x={i*step} y="0" width={step} height={height} fill="transparent" className="chart-target" role="button" data-month={m.month} tabIndex={m.month===month?0:-1} aria-label={label} aria-pressed={m.month===month} onClick={event=>{setMonth(m.month);if(event.detail>0)event.currentTarget.blur();}} onKeyDown={event=>selectKey(event,i)}/>
      </g>;
     })}
    </svg></div>
-   {selected&&<div className="monthly-selection" aria-live="polite" aria-atomic="true"><h3>{monthNames[selected.month-1]}</h3><dl className="monthly-values"><div><dt>Average high</dt><dd>{temperature(selected.temperatureMax)}°</dd></div><div><dt>Average low</dt><dd>{temperature(selected.temperatureMin)}°</dd></div>{selected.precipitationAmount!==undefined&&<div><dt>Average precipitation</dt><dd>{rainfall(selected.precipitationAmount)}</dd></div>}<div><dt title="Expected precipitation days, based on daily historical averages.">Average Precip Days</dt><dd aria-label={selected.precipitationDays===undefined?'Average precipitation days unavailable':`${precipitationDays(selected.precipitationDays)} days`}>{selected.precipitationDays===undefined?'—':precipitationDays(selected.precipitationDays)}</dd></div></dl></div>}
+   {selected&&<div className="monthly-selection" aria-live="polite" aria-atomic="true"><h3>{monthNames[selected.month-1]}</h3><dl className="monthly-values"><div data-units={temperatureUnits(selected.temperatureMax,prefs.unit)}><dt>Average high</dt><dd>{temperature(selected.temperatureMax)}°</dd></div><div data-units={temperatureUnits(selected.temperatureMin,prefs.unit)}><dt>Average low</dt><dd>{temperature(selected.temperatureMin)}°</dd></div>{selected.precipitationAmount!==undefined&&<div data-units={rainUnits(selected.precipitationAmount,prefs.rain)}><dt>Average precipitation</dt><dd>{rainfall(selected.precipitationAmount)}</dd></div>}<div data-units={precipDayUnits(selected.precipitationDays,selected.month)}><dt title="Expected precipitation days, based on daily historical averages.">Average Precip Days</dt><dd aria-label={selected.precipitationDays===undefined?'Average precipitation days unavailable':`${precipitationDays(selected.precipitationDays)} days`}>{selected.precipitationDays===undefined?'—':precipitationDays(selected.precipitationDays)}</dd></div></dl></div>}
    {refreshFailed&&<p className="monthly-note" role="status">Couldn’t refresh. Showing saved monthly averages. <button ref={retryButton} className="text-button" onClick={event=>{retryFocus.current=event.detail===0;setRetry(value=>value+1);}}>Try again</button></p>}
   </>}
  </section>;

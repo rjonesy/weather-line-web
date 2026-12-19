@@ -75,3 +75,18 @@ test('daily cards and full graphs replace just the weekday and retain the access
   }
  }
 });
+
+test('conversion targets use the active Feels Like series and the opposite detail series',()=>{
+ const data=forecast(0);
+ Object.assign(data.daily[0],{temperatureApparentMax:22,temperatureApparentMin:12,windSpeed:36,precipitationAmount:25.4,humidity:.75});
+ const html=renderToStaticMarkup(React.createElement(CityForecastContent,{place:places[0],forecast:data,prefs:{...prefs,feelsLike:true},view:'daily',index:0,busy:false}));
+ assert.match(html,/class="current-temperature" data-units="17°C · 63°F"/);
+ assert.match(html,/data-units="22°C · 72°F"[^>]*class="graph-temperature is-selected"/);
+ assert.match(html,/data-units="12°C · 54°F"[^>]*class="graph-temperature is-selected"/);
+ assert.match(html,/<span data-units="22°C · 72°F">22°<\/span>/);
+ assert.match(html,/data-units="18° \/ 8°C · 64° \/ 46°F"><dt>Actual Temp/);
+ assert.match(html,/data-units="22 mph · 36 km\/h · 10 m\/s"><dt>Wind/);
+ assert.match(html,/data-units="25.4 mm · 1 in"><dt>Rain/);
+ assert.match(html,/data-units="75% · 3\/4"><dt>Humidity/);
+ assert.doesNotMatch(html,/data-units="[^"]*(undefined|NaN|—)/);
+});

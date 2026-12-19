@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useLayoutEffect,useMemo,useId,useRef,useState} from 'react';
 import {conditionColor,conditionName,type Conditions,type Day,type Forecast} from '@/lib/weather';
+import {temperatureUnits} from '@/lib/unit-conversions';
 import {dailyGraphLabels} from '@/lib/holidays';
 import {curveSegments,curveRuns} from '@/lib/curve';
 import {WeatherGlyph} from '@/components/weather-icons';
@@ -30,22 +31,23 @@ export function ForecastGraph({data,view,index,onSelect,prefs,timezone,nights,co
  const nightCode=(i:number)=>prefs.nightConditions?(nights[i]?.complete?nights[i].conditionCode||'NotAvailable':'NotAvailable'):data.daily[i].conditionCode;
  const nightDescription=(i:number)=>prefs.nightConditions?`, 10 PM to 5 AM night ${nights[i]?.complete?conditionName(nights[i].conditionCode||'NotAvailable'):'forecast unavailable'}`:'';
  const selectPointer=(e:React.PointerEvent<SVGSVGElement>)=>{const box=e.currentTarget.getBoundingClientRect();onSelect(Math.max(0,Math.min(list.length-1,Math.floor((e.clientX-box.left)/box.width*width/dx))));};
- return <div className={`chart-scroll ${view} ${compact?'compact':''}`} ref={scroll} aria-label={compact?`${view} forecast preview`:`${view} forecast. Select a point for details.`}><svg className="forecast-chart" viewBox={`0 0 ${width} ${height}`} style={view==='hourly'?{width,minWidth:width}:undefined} role="group" onPointerDown={compact?undefined:selectPointer} onPointerUp={e=>{const active=document.activeElement;if(active instanceof SVGElement&&e.currentTarget.contains(active))active.blur();}} onPointerMove={e=>{if(!compact&&e.buttons===1)selectPointer(e);}}>
+ return <div className={`chart-scroll ${view} ${compact?'compact':''}`} ref={scroll} aria-label={compact?`${view} forecast preview`:`${view} forecast. Select a point for details.`}><svg className="forecast-chart" data-unit-chart="" data-zone={timezone} viewBox={`0 0 ${width} ${height}`} style={view==='hourly'?{width,minWidth:width}:undefined} role="group" onPointerDown={compact?undefined:selectPointer} onPointerUp={e=>{const active=document.activeElement;if(active instanceof SVGElement&&e.currentTarget.contains(active))active.blur();}} onPointerMove={e=>{if(!compact&&e.buttons===1)selectPointer(e);}}>
  <defs><linearGradient id={selectionId} x1="0" y1="0" x2="0" y2="1"><stop stopColor={conditionColor((list[index]||list[0]).conditionCode,(list[index]||list[0]).daylight!==false)} stopOpacity="0"/><stop offset="1" stopColor={conditionColor((list[index]||list[0]).conditionCode,(list[index]||list[0]).daylight!==false)} stopOpacity="var(--highlight-opacity,.18)"/></linearGradient></defs>
  {!compact&&<rect className="selection-highlight" x={index*dx} y="0" width={dx} height={height} fill={`url(#${selectionId})`}/>}
  {highSegments.map(segment=><path key={segment.index} d={segment.path} fill="none" stroke={conditionColor(list[segment.index].conditionCode,list[segment.index].daylight!==false)} strokeWidth={compact?2:2.2} strokeLinecap="round"/>)}
  {!compact&&lowSegments.map(segment=><path key={segment.index} d={segment.path} data-night-condition={nightCode(segment.index)} fill="none" stroke={conditionColor(nightCode(segment.index),false,false,true)} strokeWidth="2.2" strokeLinecap="round"/>)}
  {points.map((p,i)=>{
   const day=dayLabels[i];
-  const description=compact?'':date(list[i].time,view==='daily'?{weekday:'long',month:'short',day:'numeric'}:{weekday:'short',hour:'numeric'});
+  const description=compact&&!day?'':date(list[i].time,view==='daily'?{weekday:'long',month:'short',day:'numeric'}:{weekday:'short',hour:'numeric'});
+  const timeReading=day?{'data-units':day.holiday?description+' · '+day.holiday:description}:{'data-clock':list[i].time};
   return <g key={i}>
-   <text aria-hidden="true" x={dx*(i+.5)} y={p?p.y-(compact?17:21):85} textAnchor="middle" className={`graph-temperature ${!compact&&i===index?'is-selected':''}`}  fill={conditionColor(list[i].conditionCode,list[i].daylight!==false,true)}>{temp(highs[i])}</text>
+   <text data-units={temperatureUnits(highs[i],prefs.unit)} aria-hidden="true" x={dx*(i+.5)} y={p?p.y-(compact?17:21):85} textAnchor="middle" className={`graph-temperature ${!compact&&i===index?'is-selected':''}`}  fill={conditionColor(list[i].conditionCode,list[i].daylight!==false,true)}>{temp(highs[i])}</text>
    {p&&<WeatherGlyph code={list[i].conditionCode} daylight={list[i].daylight!==false} x={p.x-(compact?11:12)} y={p.y-(compact?11:12)} size={compact?22:24}/>}
-   <text x={dx*(i+.5)} y={labelY+(day?.holiday?1:0)} className={day?.holiday?'graph-time graph-holiday':'graph-time'} textAnchor="middle" aria-hidden="true">{day?.label??hourLabel(list[i].time,i)}</text>
-   {!compact&&<text x={dx*(i+.5)} y={height-10} className="graph-secondary" textAnchor="middle">{day?day.day:date(list[i].time,{hour:'numeric',hour12:true}).includes('AM')?'AM':'PM'}</text>}
+   <text {...timeReading} x={dx*(i+.5)} y={labelY+(day?.holiday?1:0)} className={day?.holiday?'graph-time graph-holiday':'graph-time'} textAnchor="middle" aria-hidden="true">{day?.label??hourLabel(list[i].time,i)}</text>
+   {!compact&&<text {...timeReading} x={dx*(i+.5)} y={height-10} className="graph-secondary" textAnchor="middle">{day?day.day:date(list[i].time,{hour:'numeric',hour12:true}).includes('AM')?'AM':'PM'}</text>}
    {!compact&&<rect x={i*dx} y="0" width={dx} height={height} fill="transparent" className="chart-target" role="button" data-index={i} tabIndex={i===index?0:-1} aria-label={`${description}${day?.holiday?', '+day.holiday:''}, ${prefs.feelsLike?'Feels Like ':''}${view==='daily'?`high ${spoken(highs[i])}, low ${spoken(lows[i])}`:spoken(highs[i])}, ${conditionName(list[i].conditionCode)}${view==='daily'?nightDescription(i):''}`} aria-pressed={i===index} onClick={e=>{onSelect(i);if(e.detail>0)e.currentTarget.blur();}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect(i);}if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const next=Math.max(0,Math.min(list.length-1,index+(e.key==='ArrowRight'?1:-1)));onSelect(next);const point=e.currentTarget.ownerSVGElement?.querySelector<SVGRectElement>(`rect[data-index="${next}"]`);point?.focus();point?.scrollIntoView({block:'nearest',inline:'nearest'});}}}/>}
   </g>;
  })}
- {!compact&&lower.map((p,i)=><g key={i} pointerEvents="none" aria-hidden="true" data-night-status={prefs.nightConditions?(nights[i]?.complete?'complete':'unavailable'):'standard'} data-night-condition={nightCode(i)}>{p&&<WeatherGlyph code={nightCode(i)} daylight={false} nightTrack x={p.x-11} y={p.y-11} size={22}/>}<text x={dx*(i+1)} y={p?p.y+30:height-60} className={`graph-temperature ${!compact&&i===index?'is-selected':''}`}  fill={conditionColor(nightCode(i),false,true,true)} textAnchor="middle">{temp(lows[i])}</text></g>)}
+ {!compact&&lower.map((p,i)=><g key={i} pointerEvents="none" aria-hidden="true" data-night-status={prefs.nightConditions?(nights[i]?.complete?'complete':'unavailable'):'standard'} data-night-condition={nightCode(i)}>{p&&<WeatherGlyph code={nightCode(i)} daylight={false} nightTrack x={p.x-11} y={p.y-11} size={22}/>}<text data-units={temperatureUnits(lows[i],prefs.unit)} x={dx*(i+1)} y={p?p.y+30:height-60} className={`graph-temperature ${!compact&&i===index?'is-selected':''}`}  fill={conditionColor(nightCode(i),false,true,true)} textAnchor="middle">{temp(lows[i])}</text></g>)}
  </svg></div>;
 }

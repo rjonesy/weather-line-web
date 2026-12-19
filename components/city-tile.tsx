@@ -7,6 +7,7 @@ import {LocationSubtitle} from '@/components/location-subtitle';
 import {loadCityForecast,placeForecastKey} from '@/lib/city-forecast';
 import {conditionColor,conditionName,type Forecast,type Place} from '@/lib/weather';
 import type {Preferences} from '@/lib/preferences';
+import {temperatureUnits} from '@/lib/unit-conversions';
 import {airTemperature} from '@/lib/temperature';
 
 type Props={place:Place;prefs:Preferences;view:'hourly'|'daily';refreshId?:string;onOpen:(place:Place,keyboard?:boolean)=>void};
@@ -33,7 +34,7 @@ export function CityTile({place,prefs,view,refreshId,onOpen}:Props){
   onPointerCancel={()=>{gesture.current.moved=true;}}
   onClick={event=>{if(event.detail===0||!gesture.current.moved)onOpen(place,event.detail===0);}}
   onKeyDown={event=>{if(event.target===event.currentTarget&&(event.key==='Enter'||event.key===' ')){event.preventDefault();onOpen(place,true);}}}>
-  <header className="location-heading"><div className="location-title"><h2>{place.name}</h2><LocationSubtitle place={place}/></div><div className="current-temperature" aria-hidden="true" style={{color:data?conditionColor(data.current.conditionCode,data.current.daylight!==false,true):'var(--muted)'}}>{data&&<WeatherIcon code={data.current.conditionCode} daylight={data.current.daylight} size={35}/>}<span>{formatted}</span></div></header>
+  <header className="location-heading"><div className="location-title"><h2>{place.name}</h2><LocationSubtitle place={place}/></div><div className="current-temperature" data-units={temperatureUnits(temperature,prefs.unit)} aria-hidden="true" style={{color:data?conditionColor(data.current.conditionCode,data.current.daylight!==false,true):'var(--muted)'}}>{data&&<WeatherIcon code={data.current.conditionCode} daylight={data.current.daylight} size={35}/>}<span>{formatted}</span></div></header>
   {data?<><div aria-hidden="true"><ForecastGraph data={data} view={view} index={0} onSelect={()=>{}} prefs={prefs} timezone={place.timezone} nights={[]} compact/></div>{(current?.isOffline||current?.error)&&<p className="tile-status">Saved forecast · Open to refresh</p>}</>:<p className="tile-placeholder">{current?.error?'Forecast unavailable · Tap to retry':'Getting your forecast…'}</p>}
  </section>;
 }

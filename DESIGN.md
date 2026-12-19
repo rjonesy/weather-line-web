@@ -279,6 +279,12 @@ Keyboard focus uses an accent outline (2px), offset (4px). Graph targets instead
 
 Hourly/Daily uses a (34px) track, maximum width (240px), and inset (2px). Selected `aria-pressed` uses accent fill, surface text, and a local shadow. Changing range resets selection and horizontal scrolling.
 
+### Long-press conversions
+
+Hold a weather reading for 420ms to see both unit systems in a compact charcoal pill. The pill stays centered below the top safe area, with white 15px rounded numerals. On the saved screen the range switch fades back in when the pill disappears. Lifting a finger leaves the conversion visible for 1.8 seconds. Scrolling, a second pointer or moving over 8px cancels a pending hold. A fresh tap remains available immediately.
+
+Use the underlying measurement in the active temperature series. Where the graph staggers daily lows, use the closest printed reading. Missing values have no conversion.
+
 ### Forecast chart
 
 Daily viewBox is (420 by 330); ten forecast days form (42-unit) columns. High points are centered; lows are staggered onto subsequent column boundaries, leaving nine low markers. Y starts at (65) and spans (180) over a range of at least (8°C). Cubic control points share each segment's midpoint x. Strokes are (2.2); high/low icons are (24/22) square. Weekday/date labels sit at y (299/320). On major US holidays a 16px emoji replaces the weekday initial in both daily charts. Its baseline sits 1px lower to center the glyph. The date number stays in place and the selectable column announces the weekday, date and holiday name. Hourly midnight labels remain three-letter weekdays.
