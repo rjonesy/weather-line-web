@@ -90,18 +90,34 @@ function pressHarness() {
   };
 }
 
-test('a deliberate hold consumes the release click, lingers briefly, then fades', t=>{
+test('a conversion stays up throughout a hold and disappears on release before the compatibility click', t=>{
   const h=pressHarness();t.after(h.cleanup);
   h.send('pointerdown');h.advance(410);
   assert.deepEqual(h.messages,[]);
   h.send('pointermove',{clientX:24});h.advance(20);
   assert.deepEqual(h.messages,['50°F · 10°C']);
-  h.advance(3000);h.send('pointerup');
+  h.advance(5000);
+  h.send('pointerup',{pointerId:9});
+  assert.deepEqual(h.messages,['50°F · 10°C']);
+  h.send('pointerup');
+  assert.deepEqual(h.messages,['50°F · 10°C',null]);
   assert.equal(h.send('click',{detail:0}),false);
   assert.equal(h.send('click'),true);
   assert.equal(h.send('click'),false);
-  h.advance(1700);assert.equal(h.messages.length,1);
-  h.advance(200);assert.equal(h.messages.at(-1),null);
+  h.advance(3000);
+  assert.deepEqual(h.messages,['50°F · 10°C',null]);
+});
+
+test('interruptions dismiss an active conversion immediately and leave the next hold alone',t=>{
+  const h=pressHarness();t.after(h.cleanup);
+  for(const event of ['pointercancel','scroll','pointermove','pointerdown','visibilitychange']){
+    h.send('pointerdown');h.advance(450);
+    assert.equal(h.messages.at(-1),'50°F · 10°C');
+    h.send(event,{clientX:42,isPrimary:false});
+    assert.equal(h.messages.at(-1),null);
+    h.send('pointerup');
+    assert.equal(h.send('click'),false);
+  }
 });
 
 test('ordinary taps, movement, scrolling, second fingers and cancellation never show a pill', t=>{

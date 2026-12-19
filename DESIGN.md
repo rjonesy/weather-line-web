@@ -281,7 +281,7 @@ Hourly/Daily uses a (34px) track, maximum width (240px), and inset (2px). Select
 
 ### Long-press conversions
 
-Hold a weather reading for 420ms to see both unit systems in a compact charcoal pill. The pill stays centered below the top safe area, with white 15px rounded numerals. On the saved screen the range switch fades back in when the pill disappears. Lifting a finger leaves the conversion visible for 1.8 seconds. Scrolling, a second pointer or moving over 8px cancels a pending hold. A fresh tap remains available immediately.
+Hold a weather reading for 420ms to see both unit systems in a compact charcoal pill. The pill stays centered below the top safe area, with white 15px rounded numerals. On the saved screen the range switch fades back in when the pill disappears. The pill appears only while the finger is down and disappears immediately on release, with no exit animation. Scrolling, a second pointer or moving over 8px cancels a pending hold. A fresh tap remains available immediately.
 
 Use the underlying measurement in the active temperature series. Where the graph staggers daily lows, use the closest printed reading. Missing values have no conversion.
 
