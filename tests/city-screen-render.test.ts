@@ -56,3 +56,22 @@ test('a preview and its eventual active card use the same forecast graph, summar
  assert.equal(visibleCore(preview),visibleCore(active));
  assert.match(preview,/Snow, with a high of 8° and a low of -2°/);assert.match(preview,/Avg\. dew point/);assert.match(preview,/from 5 AM to 10 PM/);
 });
+
+test('daily cards and full graphs replace just the weekday and retain the accessible forecast',()=>{
+ const {ForecastGraph}=sourceModule('components/forecast-graph.tsx');
+ const data=forecast(0);
+ data.daily.forEach((d,i)=>{d.time=new Date(Date.UTC(2026,11,24+i,12)).toISOString();});
+ data.hourly=[{...data.current,time:'2026-12-25T04:00:00Z'},{...data.current,time:'2026-12-25T05:00:00Z'}];
+ const graph=(view:'hourly'|'daily',compact:boolean)=>renderToStaticMarkup(React.createElement(ForecastGraph,{data,view,index:1,onSelect:()=>{},prefs,timezone:places[0].timezone,nights:[],compact}));
+ const primary=(html:string)=>Array.from(html.matchAll(/class="graph-time(?: graph-holiday)?"[^>]*>([^<]+)<\/text>/g),match=>match[1]);
+ for(const compact of [true,false]){
+  const daily=graph('daily',compact);
+  assert.deepEqual(primary(daily),['T','🎄','S','S','M','T','W','🥂','🎉','S']);
+  assert.deepEqual(primary(graph('hourly',compact)),['NOW','Fri']);
+  if(compact)assert.doesNotMatch(daily,/graph-secondary/);
+  else{
+   assert.match(daily,/class="graph-secondary"[^>]*>25<\/text>/);
+   assert.match(daily,/aria-label="Friday, Dec 25, Christmas Day, high 17 degrees, low 7 degrees, Clear" aria-pressed="true"/);
+  }
+ }
+});

@@ -281,7 +281,7 @@ Hourly/Daily uses a (34px) track, maximum width (240px), and inset (2px). Select
 
 ### Forecast chart
 
-Daily viewBox is (420 by 330); ten forecast days form (42-unit) columns. High points are centered; lows are staggered onto subsequent column boundaries, leaving nine low markers. Y starts at (65) and spans (180) over a range of at least (8°C). Cubic control points share each segment's midpoint x. Strokes are (2.2); high/low icons are (24/22) square. Weekday/date labels sit at y (299/320).
+Daily viewBox is (420 by 330); ten forecast days form (42-unit) columns. High points are centered; lows are staggered onto subsequent column boundaries, leaving nine low markers. Y starts at (65) and spans (180) over a range of at least (8°C). Cubic control points share each segment's midpoint x. Strokes are (2.2); high/low icons are (24/22) square. Weekday/date labels sit at y (299/320). On major US holidays a 16px emoji replaces the weekday initial in both daily charts. Its baseline sits 1px lower to center the glyph. The date number stays in place and the selectable column announces the weekday, date and holiday name. Hourly midnight labels remain three-letter weekdays.
 
 The full-height selected column fades from transparent to sun at opacity (.18). Pointer press selects; primary-button dragging scrubs. A roving tab stop exposes the selected column. Enter/Space selects; Left/Right moves selection and focus and scrolls the target into view. The summary announces updates politely. Selection changes directly without animation.
 
