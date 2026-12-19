@@ -7,7 +7,7 @@
 :root[data-theme=clear-sky]{--background:#2361b0;--surface:#2c70c5;--text:#fff;--secondary:#c4dcf9;--muted:#d2e4fc;--rule:#5791d3;--control:#2059a3;--accent:#c0e5ff;--sun:#ffdd71;--rain:#a0ddff;--night:#123f75;--selection:#4188d7;--shadow:none;color-scheme:dark}
 @media(prefers-color-scheme:dark){:root:not([data-theme]),:root[data-theme=auto]{--background:#101724;--surface:#172131;--text:#f3f4f7;--secondary:#8e9eb5;--muted:#a5b3c7;--rule:#2d3c50;--control:#243045;--accent:#7bbbe1;--sun:#ffcf6b;--rain:#95ddf1;--night:#8293ad;--selection:#243955;--shadow:none;color-scheme:dark}}
 /* Original v2.8 screenshots: wind/frozen #9B51E0, Hot #FF4F00 in every theme. */
-:root{--wind:#9b51e0;--hot:#ff4f00;--wind-ink:var(--wind);--hot-ink:var(--hot);--secondary:#737373;--cloud:#aaa;--sun-ink:var(--sun);--rain-ink:#00729d;--night-ink:#526a72;--cloud-ink:#686868;--accent-ink:#006f9f;--accent-fill:#007daf;--on-accent:#fff;--graph-secondary-ink:#666666}
+:root{--wind:#9b51e0;--hot:#ff4f00;--wind-ink:var(--wind);--hot-ink:var(--hot);--secondary:#737373;--cloud:#aaa;--sun-ink:var(--sun);--rain-ink:#00729d;--light-rain-summary:#019de7;--night-ink:#526a72;--cloud-ink:#686868;--accent-ink:#006f9f;--accent-fill:#007daf;--on-accent:#fff;--graph-secondary-ink:#666666}
 :root[data-theme=dark],:root[data-theme=black],:root[data-theme=dracula],:root[data-theme=solarized]{--sun-ink:var(--sun);--rain-ink:var(--rain);--night-ink:var(--night);--cloud-ink:var(--cloud);--accent-ink:var(--accent);--accent-fill:var(--accent);--on-accent:var(--surface)}
 :root[data-theme=dark]{--secondary:#8e9eb5;--cloud:#b6c2cf;--night-ink:#a0adc1;--graph-secondary-ink:#9fadc0}
 :root[data-theme=black]{--secondary:#aaa;--cloud:#b6b6b6;--night-ink:#929aa5;--graph-secondary-ink:#aaa}
@@ -48,6 +48,11 @@
 @media(max-width:360px){.monthly-section{margin-left:14px;margin-right:14px}.monthly-section .monthly-chart{margin-left:-14px;margin-right:-14px}.monthly-section .monthly-values{column-gap:12px}}
 @media(min-width:700px){.monthly-section{margin-left:24px;margin-right:24px}.monthly-section .monthly-chart{margin-left:-24px;margin-right:-24px}}
 
+/* The light forecast heading uses the original brighter blue. Graph labels keep their own ink. */
+:root[data-theme=light] .selection-summary{--rain-ink:var(--light-rain-summary)}
+@media(prefers-color-scheme:light){
+  :root:not([data-theme]) .selection-summary,:root[data-theme=auto] .selection-summary{--rain-ink:var(--light-rain-summary)}
+}
 .selection-summary .condition-heading{font-size:21px;line-height:1.3;letter-spacing:-.02em;max-width:34ch;margin-inline:auto}.condition-copy{display:grid;align-items:center}.condition-copy>h2,.condition-sizing{grid-area:1/1;width:100%}.condition-sizing{display:grid;align-items:center;visibility:hidden;pointer-events:none}.condition-sizing>span{display:block;grid-area:1/1}
 :root[data-theme=clear-sky] .selection-highlight{mix-blend-mode:multiply}
 .weather-alerts .alert-link{display:block;background:var(--background);padding:12px;border-radius:9px;color:var(--text);text-decoration:none;margin-top:8px}.alert-title{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.4}.alert-title strong{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}.alert-title>svg{color:var(--hot-ink);margin-top:1px}.alert-meta{display:block;overflow-wrap:anywhere;color:var(--muted);font-size:11px;line-height:1.5;margin:5px 0 0 26px}.alert-status{font-size:12px;line-height:1.5;color:var(--muted)}
